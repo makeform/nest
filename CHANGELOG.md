@@ -1,5 +1,11 @@
 # Change Logs
 
+## v2.2.1
+
+ - fix bug: conditions in object mode throw since `ctx` reads `obj.data.list`. `idx` is -1 in object mode
+ - fix bug: infinite recursion when a parent `meta` handler deserializes child widgets, since child `meta` is relayed to parent. relay is skipped while relaying
+
+
 ## v2.2.0
 
  - `resolve` in list mode supports selectors in the first segment: `*`, `#<key>`, `:nth-child(<n>)` and index numbers.

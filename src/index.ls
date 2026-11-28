@@ -195,7 +195,11 @@ mod = ({root, ctx, data, parent, t, i18n, manager, pubsub}) ->
               entry.block[name].init.resolve true
               if itf.manager!length => @fire \manager.changed
               itf.on \manager.changed, ~> @fire \manager.changed
-              itf.on \meta, ~> @fire \meta, @serialize!
+              # 轉發中不再轉發: 父層 meta handler 若回頭 deserialize 子欄位, 會無限遞迴
+              itf.on \meta, ~>
+                if lc.relaying => return
+                lc.relaying = true
+                try @fire \meta, @serialize! finally lc.relaying = false
               if !(itf.ctrl and (ret = itf.ctrl!) and ret.condctrl) => return
               entry.subcond = ret.condctrl
             .catch (e) -> return Promise.reject(e)
@@ -271,7 +275,8 @@ mod = ({root, ctx, data, parent, t, i18n, manager, pubsub}) ->
                   fields: obj.entry[ctx.key].fields
                   conditions: obj.conditions or []
                   ctx: ~>
-                    idx = obj.data.list.findIndex -> it.key == ctx.key
+                    # object 模式沒有 list ( 也沒有 key ), idx 給 -1
+                    idx = (obj.data.list or []).findIndex -> it.key == ctx.key
                     {idx, key: ctx.key}
                 }
                 <~ fmgr.value ctx.value, {init: true} .then _
