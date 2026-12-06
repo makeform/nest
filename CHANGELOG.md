@@ -1,5 +1,12 @@
 # Change Logs
 
+## v2.2.2
+
+ - `export`: relative `path` for multi-level headers ( @plotdb/form >= 0.4.0 ), with an entry level ( `第 N 筆`, i18n ) in list mode
+ - `export`: an empty `placeholder` column in list mode when there is no entry, so the group stays in sheets
+ - upgrade `@plotdb/srcbuild` and `fedep` ( npm audit: no high / critical left )
+
+
 ## v2.2.1
 
  - fix bug: conditions in object mode throw since `ctx` reads `obj.data.list`. `idx` is -1 in object mode
