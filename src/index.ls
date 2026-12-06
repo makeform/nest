@@ -1,6 +1,9 @@
 module.exports =
   pkg:
     extend: {name: "@makeform/common"}
+    i18n:
+      en: entry: '#{n}'
+      "zh-TW": entry: "第 {n} 筆"
     dependencies: [
       {name: "proxise"}
       {name: "ldview"}
@@ -526,8 +529,9 @@ mod = ({root, ctx, data, parent, t, i18n, manager, pubsub}) ->
     _!
 
   # export(): return flat column array for spreadsheet export.
-  # object mode: single manager, prepend nest title to headers.
-  # list mode: one manager per entry, ordered by obj.data.list, entry index prepended to sort-key/uid, nest title with entry index to header.
+  # object mode: single manager. list mode: one manager per entry, ordered by obj.data.list,
+  # with entry index prepended to sort-key / uid and an entry level ( e.g., `第 2 筆` ) to path.
+  # `path` is relative ( @plotdb/form >= 0.4 prepends nest title ); `header` keeps the full text for older forms.
   export: ->
     title = @_meta.title or ""
     cols = []
@@ -535,15 +539,22 @@ mod = ({root, ctx, data, parent, t, i18n, manager, pubsub}) ->
       entry = obj.entry[undefined]
       if !entry => return []
       cols = entry.formmgr.export!map (col) ->
+        col.path = col.path or [col.header or '']
         col.header = if col.header => "#title / #{col.header}" else title
         col
     else
       (obj.data.list or []).map (e, i) ->
         entry = obj.entry[e.key]
         if !entry => return
+        label = t(\entry)
+        label = if ~label.indexOf('{n}') => label.replace('{n}', i + 1) else "(#{i + 1})"
         cols ++= entry.formmgr.export!map (col) ->
           col.sort-key = [i] ++ col.sort-key
           col.uid      = "#{i + 1}|#{col.uid}"
+          col.path     = [label] ++ (col.path or [col.header or ''])
           col.header   = "#title(#{i + 1}) / #{col.header}"
           col
+      # keep an empty column when there is no entry, so the group won't vanish from sheets.
+      # dropped by the merging side once any record has entries ( its path is a prefix of theirs ).
+      if !cols.length => cols = [{uid: "", path: [], header: title, sort-key: [], value: '', placeholder: true}]
     cols
